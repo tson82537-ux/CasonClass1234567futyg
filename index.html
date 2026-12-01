@@ -925,7 +925,7 @@ function renderDocs(){
   if(c.rday){const x=c.rday.split('-');if(x.length==3){dy=+x[0];dm=+x[1];dd=+x[2]}}
 
   const timeDesc=scope==='ALL'
-    ? `Từ đầu năm học ${esc(c.year)} đến ngày ${dd} tháng ${dm} năm ${dy}.`
+    ? `Từ ngày 01 tháng 08 năm 2026 đến ngày ${dd} tháng ${dm} năm ${dy}.`
     : `Từ ngày 01 tháng ${m} năm ${y} đến ngày ${last} tháng ${m} năm ${y}.`;
 
   // Hàm tạo bảng Thu / Chi với cột Ghi chú rộng 21% + nowrap để "Phụ lục Thu", "Phụ lục Chi", "CMSN-GVCN" nằm trọn 1 dòng
