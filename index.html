@@ -1,0 +1,1540 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CasonClass – Sổ quỹ lớp & Báo cáo NĐ 30/2020/NĐ-CP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<!-- Kết nối file cấu hình & đồng bộ Firebase tách riêng -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCWyQQdmf07yhpehwNJq30D_iPSMV8CKV8",
+  authDomain: "cvts-31606.firebaseapp.com",
+  projectId: "cvts-31606",
+  storageBucket: "cvts-31606.firebasestorage.app",
+  messagingSenderId: "297387369205",
+  appId: "1:297387369205:web:c96f9c459b5e036c09dbbc",
+  measurementId: "G-P1TKPWM96L"
+};
+
+let currentUser = null;
+let db = null;
+let auth = null;
+
+window.FirebaseSync = {
+  ready: false,
+  get user() { return currentUser; },
+  async login(email, password) {
+    return signInWithEmailAndPassword(auth, email, password);
+  },
+  async register(email, password) {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    if (window.getCurrentState) {
+      await window.FirebaseSync.saveCloudData(window.getCurrentState());
+    }
+    return cred;
+  },
+  async logout() {
+    return signOut(auth);
+  },
+  async saveCloudData(state) {
+    if (!currentUser || !db) return;
+    await setDoc(doc(db, "casonclass_ledgers", currentUser.uid), {
+      entries: state.entries || [],
+      cfg: state.cfg || {},
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  },
+  async loadCloudData(uid) {
+    if (!db) return null;
+    const snap = await getDoc(doc(db, "casonclass_ledgers", uid));
+    return snap.exists() ? snap.data() : null;
+  }
+};
+
+try {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  window.FirebaseSync.ready = true;
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (window.onFirebaseAuthChange) {
+      window.onFirebaseAuthChange(user);
+    }
+    if (user) {
+      try {
+        const cloudData = await window.FirebaseSync.loadCloudData(user.uid);
+        if (cloudData && window.applyCloudState) {
+          window.applyCloudState(cloudData);
+        } else if (window.getCurrentState) {
+          await window.FirebaseSync.saveCloudData(window.getCurrentState());
+        }
+      } catch (err) {
+        console.error("Không thể tải dữ liệu từ Firestore:", err);
+      }
+    }
+  });
+} catch (err) {
+  console.error("Lỗi khởi tạo Firebase:", err);
+}
+</script>
+<style>
+:root{
+  --bg:#f4f8ff;--sf:#ffffff;--tx:#132238;--mu:#52657d;--bd:#dce6f5;--ac:#2563eb;--ac2:#eff6ff;--th:#059669;--ch:#e11d48;--sh:rgba(37,99,235,.08);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#152033;--sf:#1e2d45;--tx:#f1f5f9;--mu:#9fb3c8;--bd:#314666;--ac:#60a5fa;--ac2:#243856;--th:#34d399;--ch:#fb7185;--sh:rgba(0,0,0,.28);color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#152033;--sf:#1e2d45;--tx:#f1f5f9;--mu:#9fb3c8;--bd:#314666;--ac:#60a5fa;--ac2:#243856;--th:#34d399;--ch:#fb7185;--sh:rgba(0,0,0,.28);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f0f6ff 0%,#f8faff 260px,var(--bg) 100%);color:var(--tx);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;min-height:100vh}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body{background:linear-gradient(180deg,#182842 0%,var(--bg) 260px)}
+}
+:root[data-theme="dark"] body{background:linear-gradient(180deg,#182842 0%,var(--bg) 260px)}
+main{max-width:1060px;margin:0 auto;padding:16px 14px 48px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{margin:0;font-size:21px;letter-spacing:-.01em}
+h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--mu)}
+h2{font-size:15.5px;margin:0 0 10px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea,button,summary{font:inherit;color:inherit}
+input[type=month],input[type=date],input[type=text],input[type=password],input[type=email],select,.f input{
+  background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:8px 10px
+}
+button{cursor:pointer;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;transition:.15s;white-space:nowrap}
+button:hover{border-color:var(--ac)}
+button.on,button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:500}
+:root:not([data-theme="light"]) button.on,:root:not([data-theme="light"]) button.pri{color:#0b1420}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:15px;margin-bottom:12px;box-shadow:0 1px 2px var(--sh)}
+
+/* Form nhập liệu tách phần */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;align-items:end}
+.form-group label{display:block;font-size:12.5px;font-weight:500;color:var(--mu);margin-bottom:4px;white-space:nowrap}
+.form-group label span.req{color:var(--ch)}
+.form-group input,.form-group select{width:100%}
+.form-group input.invalid,.form-group select.invalid{border-color:var(--ch);background:rgba(179,55,47,.06)}
+.err-box{margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(179,55,47,.1);border:1px solid var(--ch);color:var(--ch);font-size:13.5px;display:none}
+.err-box.show{display:block}
+.ok-box{margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(18,117,90,.1);border:1px solid var(--th);color:var(--th);font-size:13.5px;display:none}
+.ok-box.show{display:block}
+.quick-box{margin-top:12px;padding-top:12px;border-top:1px dashed var(--bd)}
+.entry{display:flex;gap:8px}
+#q{flex:1;min-width:0;font-size:15.5px;padding:9px 12px;border:1.5px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+#q:focus{border-color:var(--ac)}
+#pv{min-height:20px;margin:6px 2px 0;font-size:13px;color:var(--mu)}
+#pv.err{color:var(--ch)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
+.stat span{font-size:12.5px;color:var(--mu)}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+svg text{fill:var(--tx);font-size:10.5px;font-family:inherit}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.row:first-child{border-top:0}
+.row .d{width:46px;color:var(--mu);font-size:13px;white-space:nowrap}
+.row .k{min-width:56px;text-align:center;font-size:12px;border:1px solid var(--bd);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.row .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .m{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.row .x{border:0;background:none;color:var(--mu);padding:4px 8px}
+.th{color:var(--th)}.chi{color:var(--ch)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+.f label{display:block;font-size:12.5px;color:var(--mu);margin-bottom:3px}.f input{width:100%}
+.empty{color:var(--mu);padding:8px 0}
+
+/* Bảng full sổ quỹ */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:10px}
+.full-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.full-tbl th,.full-tbl td{border-bottom:1px solid var(--bd);padding:8px 10px;text-align:left}
+.full-tbl th{background:var(--bg);font-weight:600;white-space:nowrap}
+.full-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.full-tbl td.ctr{text-align:center;white-space:nowrap}
+.full-tbl tr:last-child td{border-bottom:0}
+.full-tbl tr.sum-row{background:var(--ac2);font-weight:700}
+
+/* =========================================================================
+   CHUẨN THỂ THỨC VĂN BẢN HÀNH CHÍNH NGHỊ ĐỊNH 30/2020/NĐ-CP
+   - Căn chỉnh tỷ lệ cột & chống tràn xuống dòng gây khó chịu:
+     + Quốc hiệu & Tiêu ngữ: tỷ lệ 42% / 58% để "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM" nằm gọn 1 dòng
+     + Cột Ghi chú trong bảng: tăng lên 21% và nowrap để "Phụ lục Thu", "Phụ lục Chi", "CMSN-GVCN" nằm trọn 1 dòng
+     + Chữ ký cuối văn bản: tỷ lệ 44% / 26% / 30% để "TM. BAN CÁN SỰ LỚP" nằm trọn 1 dòng duy nhất
+     + Khối Nơi nhận: chia dòng hợp lý, không bị rớt chữ đơn lẻ ("cáo);")
+   ========================================================================= */
+.paper-wrap{overflow-x:auto;padding-bottom:16px}
+.paper{
+  position:relative;
+  background:#fff;
+  color:#000;
+  font-family:"Times New Roman", Times, serif;
+  font-size:13pt;
+  line-height:1.36;
+  box-shadow:0 3px 14px rgba(0,0,0,.15);
+  margin:0 auto 24px;
+  box-sizing:border-box;
+}
+/* Khổ A4 đứng (210mm x 297mm) - Lề chuẩn NĐ 30: Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm */
+.paper.portrait{
+  width:210mm;
+  height:297mm;
+  padding:20mm 15mm 20mm 30mm;
+  overflow:hidden;
+}
+/* Khổ A4 ngang (297mm x 210mm) - Lề chuẩn NĐ 30: Trên 20mm, Dưới 20mm, Trái 30mm, Phải 15mm */
+.paper.landscape{
+  width:297mm;
+  height:210mm;
+  padding:20mm 15mm 20mm 30mm;
+  overflow:hidden;
+}
+
+/* Số trang NĐ 30: Canh giữa ở lề trên, cỡ 13pt, chữ đứng, ẩn ở trang 1 */
+.nd30-page-num{
+  position:absolute;
+  top:9mm;
+  left:30mm;
+  right:15mm;
+  text-align:center;
+  font-family:"Times New Roman", Times, serif;
+  font-size:13pt;
+  font-weight:normal;
+  font-style:normal;
+  line-height:1;
+}
+
+/* Quốc hiệu & Tiêu ngữ + Tên cơ quan ban hành (cỡ chữ 12.5pt–13pt, giữ gọn 1 dòng) */
+.paper .hd{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+  margin-bottom:6pt;
+}
+.paper .hd td{
+  vertical-align:top;
+  text-align:center;
+  border:0;
+  padding:0 2pt;
+  line-height:1.3;
+}
+.nd30-org-upper{font-size:12.5pt;text-transform:uppercase;font-weight:normal;white-space:nowrap}
+.nd30-org-sub{font-size:12.5pt;text-transform:uppercase;font-weight:bold;white-space:nowrap}
+.nd30-qh{font-size:12.5pt;text-transform:uppercase;font-weight:bold;white-space:nowrap;letter-spacing:-0.15pt}
+.nd30-tn{font-size:13pt;font-weight:bold;white-space:nowrap}
+.nd30-line-left{width:44%;height:1px;background:#000;margin:3pt auto 5pt}
+.nd30-line-right{width:56%;height:1px;background:#000;margin:3pt auto 5pt}
+
+/* Tên loại & Trích yếu văn bản (cỡ chữ 14pt in đậm) */
+.nd30-title{
+  text-align:center;
+  font-size:14pt;
+  font-weight:bold;
+  text-transform:uppercase;
+  margin:6pt 0 2pt;
+  line-height:1.3;
+}
+.nd30-subject{
+  text-align:center;
+  font-size:13.5pt;
+  font-weight:bold;
+  margin:0 0 6pt;
+  line-height:1.35;
+}
+
+/* Đoạn văn & Tiêu đề mục (cỡ chữ 13pt) */
+.paper p{
+  margin:2.5pt 0;
+  text-align:justify;
+  font-size:13pt;
+  line-height:1.36;
+}
+.paper p.c{text-align:center}
+.nd30-sec-head{
+  margin:6pt 0 3pt !important;
+  font-size:13pt;
+  font-weight:bold;
+}
+
+/* Bảng trong văn bản & Phụ lục (cỡ chữ 12.5pt–13pt, cột Ghi chú/STT/Tiền không bị rớt chữ) */
+.paper .tb{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+  margin:3pt 0 5pt;
+}
+.paper .tb th,.paper .tb td{
+  border:1px solid #000;
+  padding:3.5pt 5pt;
+  font-size:12.5pt;
+  line-height:1.24;
+  vertical-align:middle;
+  overflow-wrap:break-word;
+  word-wrap:break-word;
+}
+.paper .tb th{
+  text-align:center;
+  font-weight:bold;
+  white-space:nowrap;
+}
+.paper .r{text-align:right;white-space:nowrap}
+.paper .c{text-align:center}
+.paper .nw{white-space:nowrap}
+
+/* Khối chữ ký & Nơi nhận chuẩn NĐ 30 - Căn chỉnh gọn gàng không rớt dòng */
+.nd30-sign{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+  margin-top:10pt;
+}
+.nd30-sign td{
+  border:0;
+  vertical-align:top;
+  padding:0;
+  line-height:1.32;
+}
+.nd30-noinhan{
+  font-size:11pt;
+  line-height:1.35;
+  padding-right:6pt !important;
+}
+.nd30-sign-role{
+  font-size:12.5pt;
+  font-weight:bold;
+  text-transform:uppercase;
+  text-align:center;
+  line-height:1.24;
+  white-space:nowrap;
+}
+.nd30-sign-note{
+  font-size:11.5pt;
+  font-style:italic;
+  text-align:center;
+  white-space:nowrap;
+}
+.nd30-sign-name{
+  font-size:13pt;
+  font-weight:bold;
+  text-align:center;
+  white-space:nowrap;
+}
+
+/* Ảnh chữ ký tải lên (tự xóa nền trắng nhẹ để hòa vào giấy khi in/xuất Word) */
+.nd30-sig-img{
+  max-height:48pt;
+  max-width:115pt;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  display:block;
+  margin:2pt auto;
+  mix-blend-mode:multiply;
+}
+.nd30-sig-spacer{height:52pt}
+.sig-upload-box{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 10px;
+  border:1px dashed var(--bd);
+  border-radius:8px;
+  background:var(--bg);
+}
+.sig-upload-box img{
+  max-height:44px;
+  max-width:100px;
+  background:#fff;
+  border-radius:4px;
+  padding:2px;
+  border:1px solid var(--bd);
+}
+
+/* Vùng sửa trực tiếp trên tờ giấy */
+.editable-field{
+  display:inline-block;
+  min-width:45px;
+  border-bottom:1px dashed #7a8ba0;
+  padding:0 2px;
+}
+.editable-field:empty::before{
+  content:attr(data-placeholder);
+  color:#888;
+  font-style:italic;
+  font-weight:normal;
+}
+.editable-field:focus{outline:none;background:#fff8dc;border-bottom:1.5px solid #1d4ea0}
+
+.auth-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:999px;font-size:12.5px;
+  background:var(--sf);border:1px solid var(--bd);cursor:pointer;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:#999}
+.dot.online{background:var(--th)}
+
+@media print{
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  .noprint{display:none!important}
+  .paper-wrap{overflow:visible;padding:0}
+  .paper{
+    box-shadow:none;
+    margin:0;
+    break-after:page;
+    page-break-after:always;
+  }
+  .paper:last-child{break-after:auto;page-break-after:auto}
+  .editable-field{border-bottom:none;padding:0}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="noprint">
+  <div>
+    <h1>CasonClass<small>Sổ quỹ lớp & Báo cáo hành chính chuẩn NĐ 30/2020/NĐ-CP</small></h1>
+  </div>
+  <div class="bar">
+    <button type="button" class="auth-pill" id="auth-status-btn" title="Tài khoản đăng nhập & Đồng bộ Firebase">
+      <span class="dot" id="sync-dot"></span>
+      <span id="auth-label">Chế độ Offline (Local)</span>
+    </button>
+    <input type="month" id="mo" aria-label="Chọn tháng">
+  </div>
+</header>
+
+<nav class="bar noprint" style="margin-bottom:14px">
+  <button data-v="ledger" class="on">1. Nhập thu – chi</button>
+  <button data-v="full">2. Bảng full sổ quỹ</button>
+  <button data-v="cfg-tab">3. Cấu hình văn bản</button>
+  <button data-v="doc">4. Báo cáo & Phụ lục (NĐ 30)</button>
+  <button data-v="account-tab">5. Tài khoản & Firebase</button>
+</nav>
+
+<!-- PHẦN 1: NHẬP THU CHI TÁCH PHẦN + BÁO LỖI -->
+<section id="ledger" class="noprint">
+  <div class="card">
+    <h2>Nhập khoản thu / chi mới</h2>
+    <div class="form-grid" id="entry-form">
+      <div class="form-group">
+        <label for="in-type">Loại giao dịch <span class="req">*</span></label>
+        <select id="in-type">
+          <option value="THU">Khoản THU (+)</option>
+          <option value="CHI">Khoản CHI (−)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="in-code">Mã khoản mục <span class="req">*</span></label>
+        <select id="in-code"></select>
+      </div>
+      <div class="form-group">
+        <label for="in-amount">Số tiền (VNĐ) <span class="req">*</span></label>
+        <input type="text" id="in-amount" placeholder="VD: 200000 hoặc 200k, 1tr2">
+      </div>
+      <div class="form-group">
+        <label for="in-date">Ngày phát sinh <span class="req">*</span></label>
+        <input type="date" id="in-date">
+      </div>
+      <div class="form-group" style="grid-column: span 2">
+        <label for="in-note">Họ tên người nộp / Nội dung chi tiết <span class="req">*</span></label>
+        <input type="text" id="in-note" placeholder="VD: Nguyễn Văn A đóng quỹ đợt 1 / Photo đề kiểm tra">
+      </div>
+      <div class="form-group">
+        <button type="button" class="pri" id="btn-save-entry" style="width:100%;padding:9px 14px">+ Lưu khoản này</button>
+      </div>
+    </div>
+    <div id="form-err" class="err-box" role="alert"></div>
+    <div id="form-ok" class="ok-box"></div>
+
+    <div class="quick-box">
+      <div style="font-size:12.5px;color:var(--mu);margin-bottom:5px">Hoặc nhập nhanh 1 dòng (tự kiểm tra lỗi khi thiếu thông tin):</div>
+      <div class="entry">
+        <input id="q" autocomplete="off" placeholder="VD: U 200k Lê Văn B 15/12  ·  F 85k photo đề">
+        <button type="button" id="add">Thêm nhanh</button>
+      </div>
+      <div id="pv"></div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="grid2">
+    <div class="card"><h2>Chi theo khoản (tháng đang chọn)</h2><div id="c1"></div></div>
+    <div class="card"><h2>Thu – chi theo tháng</h2><div id="c2"></div></div>
+  </div>
+  <div class="card"><h2>Danh sách phát sinh trong tháng</h2><div id="list"></div></div>
+</section>
+
+<!-- PHẦN 2: BẢNG FULL TỪ ĐẦU ĐẾN CUỐI & LỌC THEO THÁNG -->
+<section id="full" class="noprint" hidden>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Bảng tổng hợp sổ quỹ từ đầu đến cuối</h2>
+      <div class="bar">
+        <label for="filter-mo" style="font-size:13px;color:var(--mu)">Lọc kỳ dữ liệu:</label>
+        <select id="filter-mo">
+          <option value="ALL">Tất cả các tháng (Từ đầu đến cuối)</option>
+        </select>
+        <button id="exp-xlsx-full" class="pri">Xuất Excel (.xlsx)</button>
+        <button id="exp-docx-full">Xuất Word (.doc)</button>
+        <button id="exp-pdf-full">In / Xuất PDF</button>
+      </div>
+    </div>
+    <div class="stats" id="full-stats"></div>
+    <div class="tbl-wrap" id="full-table-container"></div>
+  </div>
+</section>
+
+<!-- PHẦN 3: CẤU HÌNH VĂN BẢN HÀNH CHÍNH -->
+<section id="cfg-tab" class="noprint" hidden>
+  <div class="card">
+    <h2>Thông tin hành chính, Số ký hiệu & Chữ ký (NĐ 30/2020/NĐ-CP)</h2>
+    <p style="font-size:13px;color:var(--mu);margin-top:0">Điền đầy đủ thông tin bên dưới (bao gồm cả <b>Tên Thủ quỹ</b> và <b>Tên đại diện Ban cán sự lớp</b>). Bạn cũng có thể bấm trực tiếp vào chữ trên bản xem trước ở Tab 4 để sửa tay.</p>
+    <div class="f" id="cfg"></div>
+  </div>
+</section>
+
+<!-- PHẦN 4: BÁO CÁO & PHỤ LỤC A4 NGANG CHUẨN NĐ 30 -->
+<section id="doc" hidden>
+  <div class="card noprint">
+    <div class="bar" style="justify-content:space-between">
+      <div class="bar">
+        <label for="doc-scope" style="font-size:13px;font-weight:500">Kỳ báo cáo:</label>
+        <select id="doc-scope">
+          <option value="MONTH">Theo tháng đang chọn</option>
+          <option value="ALL">Toàn bộ từ đầu đến cuối</option>
+        </select>
+      </div>
+      <div class="bar">
+        <button class="pri" id="print">In / Xuất PDF</button>
+        <button id="exp-word-doc">Xuất file Word (.doc)</button>
+        <button id="exp-excel-doc">Xuất file Excel (.xlsx)</button>
+        <button id="copy">Sao chép dán Word</button>
+      </div>
+    </div>
+    <div id="msg" style="color:var(--mu);font-size:13px;margin-top:8px">
+      Chuẩn NĐ 30/2020/NĐ-CP: Lề trên 20mm, dưới 20mm, trái 30mm, phải 15mm; căn chỉnh cột chuẩn không bị tràn dòng; <b>đánh số trang ở lề trên từ trang thứ 2</b>. Bấm trực tiếp vào văn bản để sửa tay.
+    </div>
+  </div>
+  <div class="paper-wrap">
+    <div id="docs"></div>
+  </div>
+</section>
+
+<!-- PHẦN 5: TÀI KHOẢN ĐĂNG NHẬP (KẾT NỐI FILE firebase-sync.js) -->
+<section id="account-tab" class="noprint" hidden>
+  <div class="card" style="max-width:540px">
+    <h2>Đăng nhập / Đăng ký tài khoản lưu trữ đám mây</h2>
+    <p style="font-size:13px;color:var(--mu);margin-top:0">Đã cấu hình sẵn Firebase (dự án <code>cvts-31606</code>) và luật bảo mật <code>firestore.rules</code>. Đăng nhập để đồng bộ sổ quỹ lớp lên đám mây.</p>
+    <div id="auth-logged-out">
+      <div class="form-group" style="margin-bottom:10px">
+        <label for="auth-email">Email tài khoản lớp / thủ quỹ</label>
+        <input type="email" id="auth-email" placeholder="thuqy10a@gmail.com">
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label for="auth-pass">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input type="password" id="auth-pass" placeholder="••••••">
+      </div>
+      <div class="bar">
+        <button type="button" class="pri" id="btn-login">Đăng nhập</button>
+        <button type="button" id="btn-register">Đăng ký tài khoản mới</button>
+      </div>
+    </div>
+    <div id="auth-logged-in" hidden>
+      <p>Đang đăng nhập với tài khoản: <b id="user-email-display"></b></p>
+      <p style="font-size:13px;color:var(--th)">✔ Dữ liệu tự động đồng bộ lên Firebase qua <code>firebase-sync.js</code>.</p>
+      <div class="bar">
+        <button type="button" class="pri" id="btn-force-sync">Đồng bộ ngay</button>
+        <button type="button" id="btn-logout">Đăng xuất</button>
+      </div>
+    </div>
+    <div id="auth-msg" class="err-box"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const THU=[['U','Ủng hộ'],['Đ','Đóng góp']];
+const CHI=[
+  ['A','Áo lớp'],['C','Cuối năm học'],
+  ['CMSN-GVCN','Sinh nhật giáo viên chủ nhiệm và một số bạn sinh tháng 5'],
+  ['D','Thiết bị dạy học'],['F','Foto tài liệu'],['G','Nhà giáo Việt Nam'],
+  ['H','Hoạt động hè'],['HP','Họp phụ huynh'],['K','Khác'],['KG','Khai giảng'],
+  ['P','Các phong trào'],['T','Tết'],['TH','Phát thưởng'],['VS','Vệ sinh trường/lớp']
+];
+const NAME=Object.fromEntries([...THU,...CHI]);
+const ALIAS={UH:'U',DG:'Đ',CMSN:'CMSN-GVCN',GVCN:'CMSN-GVCN'};
+const isThu=c=>c==='U'||c==='Đ';
+
+const DEF={
+  school:'TRƯỜNG THPT GIAO THUỶ B',
+  cls:'10A',
+  khoa:'K54 (2026 – 2029)',
+  year:'2026 – 2027',
+  docNo:'Số: 04/BCTC – L10A/2026 – 2027',
+  docSubject:'Về việc thu – chi quỹ lớp 10A năm học 2026 – 2027 (tháng 12 năm 2026)',
+  reporter:'Trịnh Thuỳ Linh',
+  bcsName:'Nguyễn Văn An',
+  place:'Giao Bình',
+  rday:'',
+  sigReporter:'',
+  sigBcs:''
+};
+
+let S={entries:[],cfg:{...DEF}};
+try{
+  const r=localStorage.getItem('casonclass.v3')||localStorage.getItem('casonclass.v2')||localStorage.getItem('casonclass.v1');
+  if(r){
+    const o=JSON.parse(r);
+    S.entries=o.entries||[];
+    S.cfg={...DEF,...(o.cfg||{})};
+  }
+}catch(e){}
+
+window.getCurrentState=()=>S;
+window.applyCloudState=(cloudData)=>{
+  if(cloudData.entries) S.entries=cloudData.entries;
+  if(cloudData.cfg) S.cfg={...DEF,...cloudData.cfg};
+  localStorage.setItem('casonclass.v3',JSON.stringify(S));
+  cfgUI();
+  render();
+};
+
+const save=()=>{
+  try{localStorage.setItem('casonclass.v3',JSON.stringify(S))}catch(e){}
+  if(window.FirebaseSync && window.FirebaseSync.user){
+    window.FirebaseSync.saveCloudData(S).catch(err=>console.warn('Lỗi đồng bộ cloud:',err));
+  }
+};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fm=n=>Math.round(n).toLocaleString('vi-VN');
+const p2=n=>String(n).padStart(2,'0');
+const vd=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+const now=new Date();
+let mo=now.getFullYear()+'-'+p2(now.getMonth()+1);
+
+/* ===== PHÂN TÍCH SỐ TIỀN & NHẬP LIỆU TÁCH PHẦN + BÁO LỖI ===== */
+function amt(t){
+  t=String(t).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+  const m=t.match(/^(\d+(?:[.,]\d+)*)(k|tr|trieu|m|nghin|ngan)?(\d{1,3})?$/);
+  if(!m)return null;
+  const [,n,u,f]=m;
+  if(!u){if(f)return null;const v=+n.replace(/[.,]/g,'');return v>0?(v<1000?v*1000:v):null}
+  const b=/^(k|nghin|ngan)$/.test(u)?1e3:1e6;
+  const val=Math.round(parseFloat(n.replace(',','.'))*b+(f?parseFloat('0.'+f)*b:0));
+  return val>0?val:null;
+}
+
+function updateCodeDropdown(){
+  const type=$('in-type').value;
+  const list=type==='THU'?THU:CHI;
+  $('in-code').innerHTML=list.map(([c,n])=>`<option value="${c}">${c} – ${esc(n)}</option>`).join('');
+}
+
+function setDefaultFormDate(){
+  const todayStr=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate());
+  $('in-date').value=todayStr.startsWith(mo)?todayStr:(mo+'-01');
+}
+
+function showFormError(msg,invalidIds=[]){
+  ['in-type','in-code','in-amount','in-date','in-note'].forEach(id=>$(id).classList.remove('invalid'));
+  invalidIds.forEach(id=>$(id)&&$(id).classList.add('invalid'));
+  const box=$('form-err');
+  box.textContent='⚠ Lỗi nhập liệu: '+msg;
+  box.classList.add('show');
+  $('form-ok').classList.remove('show');
+}
+
+function showFormSuccess(msg){
+  ['in-type','in-code','in-amount','in-date','in-note'].forEach(id=>$(id).classList.remove('invalid'));
+  $('form-err').classList.remove('show');
+  const box=$('form-ok');
+  box.textContent='✔ '+msg;
+  box.classList.add('show');
+  setTimeout(()=>box.classList.remove('show'),3000);
+}
+
+$('btn-save-entry').onclick=()=>{
+  const code=$('in-code').value;
+  const rawAmt=$('in-amount').value.trim();
+  const dateVal=$('in-date').value;
+  const noteVal=$('in-note').value.trim();
+
+  const missing=[];
+  const invalid=[];
+  if(!code){missing.push('Mã khoản mục');invalid.push('in-code')}
+  const parsedAmt=amt(rawAmt);
+  if(!rawAmt){missing.push('Số tiền');invalid.push('in-amount')}
+  else if(parsedAmt===null){
+    showFormError('Số tiền không hợp lệ (hãy nhập số lớn hơn 0, ví dụ: 50000, 50k, 1tr2).',['in-amount']);
+    return;
+  }
+  if(!dateVal){missing.push('Ngày phát sinh');invalid.push('in-date')}
+  if(!noteVal){missing.push('Họ tên / Nội dung chi tiết');invalid.push('in-note')}
+
+  if(missing.length){
+    showFormError('Bạn đang nhập thiếu thông tin: '+missing.join(', ')+'. Vui lòng điền đầy đủ trước khi lưu!',invalid);
+    return;
+  }
+
+  S.entries.push({id:Date.now()+Math.random(),d:dateVal,c:code,a:parsedAmt,n:noteVal});
+  save();
+  mo=dateVal.slice(0,7);
+  $('mo').value=mo;
+  $('in-amount').value='';
+  $('in-note').value='';
+  showFormSuccess(`Đã lưu khoản ${isThu(code)?'THU':'CHI'} (${code}): ${fm(parsedAmt)} đ – ${noteVal}`);
+  render();
+};
+
+function parse(txt){
+  const tk=txt.trim().split(/\s+/).filter(Boolean);
+  if(!tk.length)return null;
+  let code=null,a=null,date=null,rest=[];
+  for(const t of tk){
+    const U=t.toUpperCase();
+    const dm=t.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/);
+    if(!code&&(NAME[U]||ALIAS[U])){code=ALIAS[U]||U;continue}
+    if(dm&&!date){
+      let y=dm[3]?(dm[3].length==2?'20'+dm[3]:dm[3]):mo.slice(0,4);
+      date=y+'-'+p2(dm[2])+'-'+p2(dm[1]);continue
+    }
+    if(a===null){const v=amt(t);if(v!==null){a=v;continue}}
+    rest.push(t);
+  }
+  if(!date){
+    const td=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate());
+    if(td.slice(0,7)===mo)date=td;
+    else{const[y,m]=mo.split('-');date=mo+'-'+p2(new Date(+y,+m,0).getDate())}
+  }
+  return{code,a,d:date,n:rest.join(' ')};
+}
+
+function preview(){
+  const v=$('q').value,pv=$('pv');pv.className='';
+  if(!v.trim()){pv.textContent='';return}
+  const r=parse(v);
+  const errs=[];
+  if(!r.code) errs.push('thiếu mã khoản (U, Đ, A, F...)');
+  if(r.a===null) errs.push('thiếu số tiền');
+  if(!r.n) errs.push('thiếu họ tên/nội dung');
+  if(errs.length){
+    pv.className='err';
+    pv.textContent='⚠ Đang '+errs.join(', ')+'.';
+    return;
+  }
+  pv.innerHTML=(isThu(r.code)?'<b class="th">Thu</b>':'<b class="chi">Chi</b>')+' · '+esc(NAME[r.code])+' · <b>'+fm(r.a)+' đ</b> · '+vd(r.d)+' · '+esc(r.n);
+}
+
+function add(){
+  const r=parse($('q').value);
+  if(!r||!r.code||r.a===null||!r.n){
+    preview();
+    showFormError('Dòng nhập nhanh chưa đủ thông tin (cần có: Mã khoản + Số tiền + Họ tên/Nội dung).');
+    return;
+  }
+  S.entries.push({id:Date.now()+Math.random(),d:r.d,c:r.code,a:r.a,n:r.n});
+  save();
+  mo=r.d.slice(0,7);
+  $('mo').value=mo;
+  $('q').value='';
+  $('pv').textContent='';
+  showFormSuccess(`Đã thêm nhanh: ${r.code} – ${fm(r.a)} đ (${r.n})`);
+  render();
+  $('q').focus();
+}
+
+function calc(scopeMo){
+  const sg=e=>isThu(e.c)?e.a:-e.a;
+  const sortedAll=S.entries.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id);
+  let inM,open;
+  if(scopeMo==='ALL'){
+    inM=sortedAll;
+    open=0;
+  }else{
+    inM=sortedAll.filter(e=>e.d.startsWith(scopeMo));
+    open=sortedAll.filter(e=>e.d.slice(0,7)<scopeMo).reduce((s,e)=>s+sg(e),0);
+  }
+  const by={};
+  inM.forEach(e=>by[e.c]=(by[e.c]||0)+e.a);
+  const thu=THU.reduce((s,[c])=>s+(by[c]||0),0);
+  const chi=CHI.reduce((s,[c])=>s+(by[c]||0),0);
+  return{inM,open,by,thu,chi,close:open+thu-chi};
+}
+
+function chart1(C){
+  const rows=CHI.filter(([c])=>C.by[c]);
+  if(!rows.length)return'<div class="empty">Chưa có khoản chi.</div>';
+  const mx=Math.max(...rows.map(([c])=>C.by[c])),H=rows.length*24+4;
+  return'<svg viewBox="0 0 360 '+H+'" width="100%" role="img" aria-label="Chi theo khoản">'+rows.map(([c,n],i)=>{
+    const w=Math.max(2,C.by[c]/mx*150),y=i*24+2;
+    return'<text x="0" y="'+(y+14)+'">'+esc(c+' · '+(n.length>16?n.slice(0,15)+'…':n))+'</text><rect x="130" y="'+y+'" width="'+w+'" height="18" rx="3" style="fill:var(--ch)"><title>'+esc(n)+': '+fm(C.by[c])+' đ</title></rect><text x="'+(134+w)+'" y="'+(y+14)+'">'+fm(C.by[c])+'</text>';
+  }).join('')+'</svg>';
+}
+
+function chart2(){
+  const M={};
+  S.entries.forEach(e=>{const k=e.d.slice(0,7);M[k]=M[k]||[0,0];M[k][isThu(e.c)?0:1]+=e.a});
+  const ks=Object.keys(M).sort().slice(-8);
+  if(!ks.length)return'<div class="empty">Chưa có dữ liệu.</div>';
+  const mx=Math.max(1,...ks.flatMap(k=>M[k])),W=360/ks.length;
+  return'<svg viewBox="0 0 360 170" width="100%" role="img" aria-label="Thu chi theo tháng">'+ks.map((k,i)=>{
+    const x=i*W+W/2,h0=M[k][0]/mx*130,h1=M[k][1]/mx*130,bw=Math.min(16,W/3);
+    return'<rect x="'+(x-bw-1)+'" y="'+(140-h0)+'" width="'+bw+'" height="'+h0+'" style="fill:var(--th)"><title>Thu '+fm(M[k][0])+' đ</title></rect><rect x="'+(x+1)+'" y="'+(140-h1)+'" width="'+bw+'" height="'+h1+'" style="fill:var(--ch)"><title>Chi '+fm(M[k][1])+' đ</title></rect><text x="'+x+'" y="158" text-anchor="middle">T'+(+k.slice(5))+'</text>';
+  }).join('')+'</svg><div style="font-size:12.5px;color:var(--mu)"><span class="th">■</span> Thu &nbsp;<span class="chi">■</span> Chi</div>';
+}
+
+function render(){
+  const C=calc(mo);
+  $('stats').innerHTML=[['Dư đầu kỳ',C.open,''],['Tổng thu',C.thu,'th'],['Tổng chi',C.chi,'chi'],['Dư cuối kỳ',C.close,'']]
+    .map(([l,v,c])=>'<div class="stat"><span>'+l+'</span><b class="'+c+'">'+fm(v)+' đ</b></div>').join('');
+  $('c1').innerHTML=chart1(C);
+  $('c2').innerHTML=chart2();
+  $('list').innerHTML=C.inM.length?C.inM.slice().reverse().map(e=>
+    '<div class="row"><span class="d">'+e.d.slice(8)+'/'+e.d.slice(5,7)+'</span><span class="k">'+esc(e.c)+'</span><span class="n">'+esc(e.n||NAME[e.c])+'</span><span class="m '+(isThu(e.c)?'th':'chi')+'">'+(isThu(e.c)?'+':'−')+fm(e.a)+'</span><button class="x" data-del="'+e.id+'" aria-label="Xoá khoản này">✕</button></div>'
+  ).join(''):'<div class="empty">Tháng này chưa có khoản nào.</div>';
+
+  updateFilterMonths();
+  renderFullTable();
+  renderDocs();
+}
+
+/* ===== PHẦN 2: BẢNG FULL SỔ QUỸ ===== */
+function updateFilterMonths(){
+  const sel=$('filter-mo');
+  const cur=sel.value;
+  const months=[...new Set(S.entries.map(e=>e.d.slice(0,7)))].sort();
+  sel.innerHTML='<option value="ALL">Tất cả các tháng (Từ đầu đến cuối)</option>'+
+    months.map(m=>{const[y,mm]=m.split('-');return`<option value="${m}">Tháng ${+mm}/${y}</option>`}).join('');
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+
+function getFullData(){
+  const fMo=$('filter-mo').value;
+  const sortedAll=S.entries.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id);
+  let open=0,rows=[];
+  if(fMo==='ALL'){
+    rows=sortedAll;
+  }else{
+    open=sortedAll.filter(e=>e.d.slice(0,7)<fMo).reduce((s,e)=>s+(isThu(e.c)?e.a:-e.a),0);
+    rows=sortedAll.filter(e=>e.d.startsWith(fMo));
+  }
+  let bal=open,totThu=0,totChi=0;
+  const computed=rows.map((e,idx)=>{
+    const thu=isThu(e.c)?e.a:0;
+    const chi=!isThu(e.c)?e.a:0;
+    totThu+=thu;totChi+=chi;bal+=thu-chi;
+    return{stt:idx+1,date:vd(e.d),rawDate:e.d,code:e.c,cat:NAME[e.c]||e.c,note:e.n||NAME[e.c],thu,chi,bal};
+  });
+  return{fMo,open,totThu,totChi,close:bal,computed};
+}
+
+function renderFullTable(){
+  const D=getFullData();
+  $('full-stats').innerHTML=[
+    ['Số dư đầu kỳ',D.open,''],
+    ['Tổng thu trong kỳ',D.totThu,'th'],
+    ['Tổng chi trong kỳ',D.totChi,'chi'],
+    ['Tồn quỹ cuối kỳ',D.close,'']
+  ].map(([l,v,c])=>'<div class="stat"><span>'+l+'</span><b class="'+c+'">'+fm(v)+' đ</b></div>').join('');
+
+  let html=`<table class="full-tbl">
+    <thead>
+      <tr>
+        <th style="width:55px;text-align:center">STT</th>
+        <th style="width:105px;text-align:center">Ngày</th>
+        <th style="width:85px;text-align:center">Mã</th>
+        <th>Khoản mục</th>
+        <th>Nội dung / Họ tên</th>
+        <th style="text-align:right">Thu (VNĐ)</th>
+        <th style="text-align:right">Chi (VNĐ)</th>
+        <th style="text-align:right">Tồn quỹ (VNĐ)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="sum-row">
+        <td colspan="5">Số dư đầu kỳ</td>
+        <td class="num"></td>
+        <td class="num"></td>
+        <td class="num">${fm(D.open)}</td>
+      </tr>`;
+  if(!D.computed.length){
+    html+=`<tr><td colspan="8" class="ctr" style="padding:18px;color:var(--mu)">Chưa có dữ liệu phát sinh trong kỳ đã chọn.</td></tr>`;
+  }else{
+    html+=D.computed.map(r=>`<tr>
+      <td class="ctr">${r.stt}</td>
+      <td class="ctr">${r.date}</td>
+      <td class="ctr"><b>${esc(r.code)}</b></td>
+      <td>${esc(r.cat)}</td>
+      <td>${esc(r.note)}</td>
+      <td class="num th">${r.thu?fm(r.thu):''}</td>
+      <td class="num chi">${r.chi?fm(r.chi):''}</td>
+      <td class="num"><b>${fm(r.bal)}</b></td>
+    </tr>`).join('');
+  }
+  html+=`<tr class="sum-row">
+      <td colspan="5">Tổng cộng phát sinh & Tồn cuối kỳ</td>
+      <td class="num th">${fm(D.totThu)}</td>
+      <td class="num chi">${fm(D.totChi)}</td>
+      <td class="num">${fm(D.close)}</td>
+    </tr>
+    </tbody></table>`;
+  $('full-table-container').innerHTML=html;
+}
+
+/* =========================================================================
+   PHẦN 4: DÀN TRANG VĂN BẢN HÀNH CHÍNH CHUẨN NĐ 30/2020/NĐ-CP
+   - Căn chỉnh tỷ lệ cột & chống tràn xuống dòng gây khó chịu
+   - Đánh số trang cỡ chữ 13pt, chữ đứng, canh giữa ở lề trên từ trang thứ 2
+   ========================================================================= */
+function chunkArray(arr, size){
+  const res=[];
+  for(let i=0;i<arr.length;i+=size) res.push(arr.slice(i,i+size));
+  return res;
+}
+
+function renderDocs(){
+  const scope=$('doc-scope').value;
+  const C=calc(scope==='ALL'?'ALL':mo);
+  const c=S.cfg;
+  const [y,m]=mo.split('-').map(Number);
+  const last=new Date(y,m,0).getDate();
+  let [dd,dm,dy]=[last,m,y];
+  if(c.rday){const x=c.rday.split('-');if(x.length==3){dy=+x[0];dm=+x[1];dd=+x[2]}}
+
+  const timeDesc=scope==='ALL'
+    ? `Từ đầu năm học ${esc(c.year)} đến ngày ${dd} tháng ${dm} năm ${dy}.`
+    : `Từ ngày 01 tháng ${m} năm ${y} đến ngày ${last} tháng ${m} năm ${y}.`;
+
+  // Hàm tạo bảng Thu / Chi với cột Ghi chú rộng 21% + nowrap để "Phụ lục Thu", "Phụ lục Chi", "CMSN-GVCN" nằm trọn 1 dòng
+  const makeCatTable=(rows, startIdx, includeTotal, totVal, phuLucLabel)=>{
+    let h=`<table class="tb">
+      <colgroup>
+        <col style="width:7%">
+        <col style="width:51%">
+        <col style="width:21%">
+        <col style="width:21%">
+      </colgroup>
+      <tr>
+        <th>STT</th>
+        <th>Nội dung</th>
+        <th>Số tiền (VNĐ)</th>
+        <th>Ghi chú</th>
+      </tr>`;
+    rows.forEach(([code,n],i)=>{
+      h+=`<tr>
+        <td class="c nw">${startIdx+i+1}</td>
+        <td>${esc(n)}</td>
+        <td class="r">${C.by[code]?fm(C.by[code]):''}</td>
+        <td class="c nw">${code}</td>
+      </tr>`;
+    });
+    if(includeTotal){
+      h+=`<tr>
+        <td></td>
+        <td><b>Tổng cộng</b></td>
+        <td class="r"><b>${fm(totVal)}</b></td>
+        <td class="c nw">Phụ lục ${phuLucLabel}</td>
+      </tr>`;
+    }
+    h+=`</table>`;
+    return h;
+  };
+
+  // TRANG 1 (A4 Đứng - Không đánh số trang theo NĐ 30)
+  const chiPart1=CHI.slice(0,11);
+  const chiPart2=CHI.slice(11);
+
+  const page1=`<div class="paper portrait" data-page="1">
+    <table class="hd">
+      <colgroup>
+        <col style="width:42%">
+        <col style="width:58%">
+      </colgroup>
+      <tr>
+        <td>
+          <div class="nd30-org-upper">${esc(c.school)}</div>
+          <div class="nd30-org-sub">LỚP ${esc(c.cls)} – ${esc(c.khoa)}</div>
+          <div class="nd30-line-left"></div>
+        </td>
+        <td>
+          <div class="nd30-qh">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div class="nd30-tn">Độc lập – Tự do – Hạnh phúc</div>
+          <div class="nd30-line-right"></div>
+        </td>
+      </tr>
+      <tr>
+        <td style="font-size:12.5pt">
+          <span id="ed-docNo" class="editable-field" contenteditable="true" spellcheck="false" data-placeholder="Nhập số văn bản...">${esc(c.docNo)}</span>
+        </td>
+        <td style="font-size:13pt">
+          <i>${esc(c.place)}, ngày ${dd} tháng ${dm} năm ${dy}</i>
+        </td>
+      </tr>
+    </table>
+
+    <div class="nd30-title">BÁO CÁO TÀI CHÍNH</div>
+    <div class="nd30-subject">
+      <span id="ed-docSubject" class="editable-field" contenteditable="true" spellcheck="false" data-placeholder="Nhập trích yếu văn bản...">${esc(c.docSubject)}</span>
+    </div>
+
+    <p class="nd30-sec-head">Phần I. Khái quát</p>
+    <p><b>1. Người báo cáo:</b> ${esc(c.reporter)}</p>
+    <p><b>2. Thời gian báo cáo:</b> ${timeDesc}</p>
+    <p><b>3. Lưu ý:</b> Các chữ viết tắt ở cột ghi chú Phần II và Phần III tương ứng với mã phân loại ở các Phụ lục đính kèm.</p>
+
+    <p class="nd30-sec-head">Phần II. Thu <span style="font-weight:normal;font-style:italic">(Kèm theo Phụ lục Thu)</span></p>
+    ${makeCatTable(THU, 0, true, C.thu, 'Thu')}
+
+    <p class="nd30-sec-head">Phần III. Chi <span style="font-weight:normal;font-style:italic">(Kèm theo Phụ lục Chi)</span></p>
+    ${makeCatTable(chiPart1, 0, false, 0, '')}
+  </div>`;
+
+  const renderSigSlot=(imgSrc, altText)=>{
+    if(imgSrc){
+      return `<img class="nd30-sig-img" src="${imgSrc}" alt="${esc(altText)}">`;
+    }
+    return `<div class="nd30-sig-spacer"></div>`;
+  };
+
+  // TRANG 2 (A4 Đứng - Đánh số trang "2" canh giữa ở lề trên):
+  // Tỷ lệ cột chữ ký 44% / 25% / 31% giúp "TM. BAN CÁN SỰ LỚP" nằm gọn 1 dòng duy nhất, không bị rớt chữ "LỚP"
+  const page2=`<div class="paper portrait" data-page="2">
+    <div class="nd30-page-num">2</div>
+    ${makeCatTable(chiPart2, 11, true, C.chi, 'Chi')}
+
+    <p class="nd30-sec-head" style="margin-top:12pt !important">Phần IV. Cân đối quỹ</p>
+    <table class="tb">
+      <colgroup>
+        <col style="width:7%">
+        <col style="width:70%">
+        <col style="width:23%">
+      </colgroup>
+      <tr><th>STT</th><th>Nội dung</th><th>Số tiền (VNĐ)</th></tr>`+
+      [['Dư đầu kỳ',C.open],['Tổng thu trong kỳ',C.thu],['Tổng chi trong kỳ',C.chi],['Cân đối (Dư cuối kỳ)',C.close]]
+        .map(([n,v],i)=>`<tr><td class="c nw">${i+1}</td><td>${i==3?'<b>'+n+'</b>':n}</td><td class="r">${i==3?'<b>'+fm(v)+'</b>':fm(v)}</td></tr>`).join('')+
+    `</table>
+
+    <table class="nd30-sign" style="margin-top:18pt">
+      <colgroup>
+        <col style="width:44%">
+        <col style="width:25%">
+        <col style="width:31%">
+      </colgroup>
+      <tr>
+        <td class="nd30-noinhan">
+          <b><i>Nơi nhận:</i></b><br>
+          - Giáo viên chủ nhiệm lớp ${esc(c.cls)}<br>
+          &nbsp;&nbsp;(để báo cáo);<br>
+          - Tập thể học sinh lớp ${esc(c.cls)}<br>
+          &nbsp;&nbsp;năm học ${esc(c.year)};<br>
+          - Cha mẹ học sinh lớp ${esc(c.cls)};<br>
+          - Lưu: VT.
+        </td>
+        <td style="padding:0 3pt">
+          <div class="nd30-sign-role">THỦ QUỸ</div>
+          <div class="nd30-sign-note">(Ký, ghi rõ họ tên)</div>
+          ${renderSigSlot(c.sigReporter, 'Chữ ký Thủ quỹ')}
+          <div class="nd30-sign-name">
+            <span id="ed-reporter" class="editable-field" contenteditable="true" spellcheck="false" data-placeholder="Nhập tên thủ quỹ...">${esc(c.reporter)}</span>
+          </div>
+        </td>
+        <td style="padding:0 3pt">
+          <div class="nd30-sign-role">TM. BAN CÁN SỰ LỚP</div>
+          <div class="nd30-sign-note">(Ký, ghi rõ họ tên)</div>
+          ${renderSigSlot(c.sigBcs, 'Chữ ký Ban cán sự lớp')}
+          <div class="nd30-sign-name">
+            <span id="ed-bcsName" class="editable-field" contenteditable="true" spellcheck="false" data-placeholder="Nhập tên đại diện BCS...">${esc(c.bcsName)}</span>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>`;
+
+  // CÁC TRANG PHỤ LỤC (Khổ A4 Ngang - Đánh số trang liên tục từ trang 3 trở đi ở lề trên)
+  let pageNum=3;
+  const attachNote=`<p class="c" style="font-size:13pt;margin:0 0 10pt"><i>(Kèm theo Báo cáo tài chính ${esc(c.docNo)} ngày ${dd} tháng ${dm} năm ${dy} của lớp ${esc(c.cls)} năm học ${esc(c.year)})</i></p>`;
+
+  const buildAppendixPages=(title, list, tot)=>{
+    const chunks=list.length ? chunkArray(list, 14) : [[]];
+    return chunks.map((chunk, cIdx)=>{
+      const isFirst=cIdx===0;
+      const isLast=cIdx===chunks.length-1;
+      const pNo=pageNum++;
+      const startStt=cIdx*14;
+      return `<div class="paper landscape" data-page="${pNo}">
+        <div class="nd30-page-num">${pNo}</div>
+        ${isFirst ? `
+          <div style="text-align:right;font-weight:bold;font-size:13pt;text-transform:uppercase">PHỤ LỤC ${title}</div>
+          <div class="nd30-title" style="margin-top:2pt">CHI TIẾT CÁC KHOẢN ${title.toUpperCase()} QUỸ LỚP ${esc(c.cls)}</div>
+          ${attachNote}
+        ` : `<div style="text-align:right;font-style:italic;font-size:12.5pt;margin-bottom:6pt">Phụ lục ${title} (tiếp theo)</div>`}
+        <table class="tb">
+          <colgroup>
+            <col style="width:6%">
+            <col style="width:12%">
+            <col style="width:24%">
+            <col style="width:30%">
+            <col style="width:12%">
+            <col style="width:16%">
+          </colgroup>
+          <tr>
+            <th>STT</th>
+            <th>Ngày tháng</th>
+            <th>Khoản mục</th>
+            <th>Nội dung chi tiết / Họ và tên</th>
+            <th>Mã khoản</th>
+            <th>Số tiền (VNĐ)</th>
+          </tr>`+
+          (chunk.length ? chunk.map((e,i)=>`<tr>
+            <td class="c nw">${startStt+i+1}</td>
+            <td class="c nw">${vd(e.d)}</td>
+            <td>${esc(NAME[e.c]||e.c)}</td>
+            <td>${esc(e.n||NAME[e.c])}</td>
+            <td class="c nw">${e.c}</td>
+            <td class="r">${fm(e.a)}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="c"><i>Không phát sinh trong kỳ</i></td></tr>')+
+          (isLast ? `<tr>
+            <td></td>
+            <td colspan="4"><b>Tổng cộng ${title.toLowerCase()}</b></td>
+            <td class="r"><b>${fm(tot)}</b></td>
+          </tr>` : '')+
+        `</table>
+        ${isLast ? `
+        <table class="nd30-sign" style="margin-top:14pt">
+          <colgroup>
+            <col style="width:55%">
+            <col style="width:45%">
+          </colgroup>
+          <tr>
+            <td></td>
+            <td class="c" style="font-size:13pt">
+              <i>${esc(c.place)}, ngày ${dd} tháng ${dm} năm ${dy}</i><br>
+              <div class="nd30-sign-role" style="margin-top:2pt">NGƯỜI LẬP BIỂU (THỦ QUỸ)</div>
+              <div class="nd30-sign-note">(Ký, ghi rõ họ tên)</div>
+              ${renderSigSlot(c.sigReporter, 'Chữ ký Thủ quỹ')}
+              <div class="nd30-sign-name">${esc(c.reporter)}</div>
+            </td>
+          </tr>
+        </table>` : ''}
+      </div>`;
+    }).join('');
+  };
+
+  const thuPages=buildAppendixPages('Thu', C.inM.filter(e=>isThu(e.c)), C.thu);
+  const chiPages=buildAppendixPages('Chi', C.inM.filter(e=>!isThu(e.c)), C.chi);
+
+  $('docs').innerHTML=page1 + page2 + thuPages + chiPages;
+
+  // Đồng bộ 2 chiều khi sửa trực tiếp trên tờ giấy
+  const bindInline=(elId,cfgKey,inputId)=>{
+    const el=$(elId);
+    if(!el)return;
+    el.oninput=()=>{
+      S.cfg[cfgKey]=el.textContent;
+      save();
+      if($(inputId))$(inputId).value=S.cfg[cfgKey];
+    };
+  };
+  bindInline('ed-docNo','docNo','f_docNo');
+  bindInline('ed-docSubject','docSubject','f_docSubject');
+  bindInline('ed-reporter','reporter','f_reporter');
+  bindInline('ed-bcsName','bcsName','f_bcsName');
+}
+
+/* ===== XUẤT FILE EXCEL, WORD (CÓ ĐÁNH SỐ TRANG HEADER TỪ TRANG 2), PDF ===== */
+function downloadBlob(blob,filename){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+
+function exportExcel(scopeMode){
+  if(typeof XLSX==='undefined'){alert('Thư viện xuất Excel đang tải, vui lòng thử lại sau 1 giây.');return}
+  const wb=XLSX.utils.book_new();
+  const c=S.cfg;
+
+  const D=getFullData();
+  const rowsFull=[
+    [c.school + ' - LỚP ' + c.cls],
+    ['SỔ THEO DÕI THU - CHI QUỸ LỚP NĂM HỌC ' + c.year],
+    ['Kỳ dữ liệu: ' + (scopeMode==='ALL'?'Tất cả các tháng':scopeMode)],
+    [],
+    ['STT','Ngày tháng','Mã khoản','Khoản mục','Nội dung / Họ tên','Thu (VNĐ)','Chi (VNĐ)','Tồn quỹ (VNĐ)'],
+    ['','','','','Số dư đầu kỳ','','',D.open]
+  ];
+  D.computed.forEach(r=>{
+    rowsFull.push([r.stt,r.date,r.code,r.cat,r.note,r.thu||0,r.chi||0,r.bal]);
+  });
+  rowsFull.push(['','','','','TỔNG CỘNG & TỒN CUỐI KỲ',D.totThu,D.totChi,D.close]);
+  const ws1=XLSX.utils.aoa_to_sheet(rowsFull);
+  ws1['!cols']=[{wch:6},{wch:13},{wch:12},{wch:28},{wch:36},{wch:16},{wch:16},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws1,'So_Quy_Chi_Tiet');
+
+  const C=calc(scopeMode==='ALL'?'ALL':mo);
+  const rowsBC=[
+    [c.docNo],
+    ['BÁO CÁO TÀI CHÍNH'],
+    [c.docSubject],
+    [],
+    ['PHẦN I. TỔNG HỢP THU'],
+    ['STT','Mã','Nội dung khoản thu','Số tiền (VNĐ)']
+  ];
+  THU.forEach(([code,n],i)=>rowsBC.push([i+1,code,n,C.by[code]||0]));
+  rowsBC.push(['','','Tổng thu',C.thu],[],['PHẦN II. TỔNG HỢP CHI'],['STT','Mã','Nội dung khoản chi','Số tiền (VNĐ)']);
+  CHI.forEach(([code,n],i)=>rowsBC.push([i+1,code,n,C.by[code]||0]));
+  rowsBC.push(['','','Tổng chi',C.chi],[],['PHẦN III. CÂN ĐỐI QUỸ'],
+    ['Dư đầu kỳ','','',C.open],['Tổng thu','','',C.thu],['Tổng chi','','',C.chi],['Cân đối cuối kỳ','','',C.close]
+  );
+  const ws2=XLSX.utils.aoa_to_sheet(rowsBC);
+  ws2['!cols']=[{wch:6},{wch:12},{wch:48},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Bao_Cao_Tong_Hop');
+
+  const tag=scopeMode==='ALL'?'Full':scopeMode;
+  XLSX.writeFile(wb,`SoQuy_${c.cls}_${tag}.xlsx`);
+}
+
+function exportWordDoc(htmlBody,filename){
+  const wordHTML=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+  <head><meta charset='utf-8'><title>Văn bản NĐ 30</title>
+  <!--[if gte mso 9]><xml>
+   <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+   </w:WordDocument>
+  </xml><![endif]-->
+  <style>
+    @page SectionPortrait {
+      size: 21.0cm 29.7cm;
+      margin: 2.0cm 1.5cm 2.0cm 3.0cm;
+      mso-header-margin: 1.0cm;
+      mso-footer-margin: 1.0cm;
+      mso-title-page: yes;
+      mso-header: h1;
+      mso-first-header: fh1;
+      mso-page-orientation: portrait;
+    }
+    @page SectionLandscape {
+      size: 29.7cm 21.0cm;
+      margin: 2.0cm 1.5cm 2.0cm 3.0cm;
+      mso-header-margin: 1.0cm;
+      mso-footer-margin: 1.0cm;
+      mso-header: h1;
+      mso-page-orientation: landscape;
+    }
+    div.SectionPortrait { page: SectionPortrait; }
+    div.SectionLandscape { page: SectionLandscape; }
+    p.MsoHeader, div.MsoHeader {
+      margin: 0;
+      text-align: center;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 13pt;
+      font-weight: normal;
+      font-style: normal;
+    }
+    body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; }
+    table { width: 100%; border-collapse: collapse; }
+    .tb td, .tb th { border: 1px solid #000; padding: 3.5pt 5pt; font-size: 12.5pt; }
+    .tb th { text-align: center; font-weight: bold; }
+    .hd td, .nd30-sign td { border: 0; vertical-align: top; }
+    .r { text-align: right; white-space: nowrap; } .c { text-align: center; } .nw { white-space: nowrap; }
+    .nd30-title { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 8pt 0 2pt; }
+    .nd30-subject { text-align: center; font-size: 13.5pt; font-weight: bold; margin: 0 0 8pt; }
+    .nd30-sec-head { font-size: 13pt; font-weight: bold; margin: 6pt 0 3pt; }
+    .nd30-sign-role { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; text-align: center; white-space: nowrap; }
+    .nd30-sign-note { font-size: 11.5pt; font-style: italic; text-align: center; white-space: nowrap; }
+    .nd30-sign-name { font-size: 13pt; font-weight: bold; text-align: center; white-space: nowrap; }
+    p { margin: 3pt 0; text-align: justify; }
+  </style>
+  </head><body>
+  ${htmlBody}
+  <div style='mso-element:header' id='fh1'><p class='MsoHeader'></p></div>
+  <div style='mso-element:header' id='h1'>
+    <p class='MsoHeader'><span style='mso-field-code:" PAGE "'></span></p>
+  </div>
+  </body></html>`;
+  const blob=new Blob(['\ufeff',wordHTML],{type:'application/msword;charset=utf-8'});
+  downloadBlob(blob,filename);
+}
+
+function exportReportToWord(){
+  const papers=[...document.querySelectorAll('#docs .paper')];
+  if(!papers.length)return;
+  let portraitHTML='', landscapeHTML='';
+  papers.forEach((p,idx)=>{
+    const clone=p.cloneNode(true);
+    clone.querySelectorAll('.nd30-page-num').forEach(el=>el.remove());
+    clone.querySelectorAll('.nd30-line-left,.nd30-line-right').forEach(el=>{
+      el.outerHTML='<div style="border-bottom:1px solid #000;width:46%;margin:2pt auto 4pt;"></div>';
+    });
+    clone.querySelectorAll('.nd30-sig-img').forEach(img=>{
+      img.setAttribute('width','135');
+      img.setAttribute('height','54');
+      img.style.cssText='width:101pt;height:40.5pt;display:block;margin:2pt auto;';
+    });
+    if(p.classList.contains('portrait')){
+      portraitHTML += clone.innerHTML + (idx===0 ? '<br clear="all" style="page-break-before:always">' : '');
+    }else{
+      landscapeHTML += (landscapeHTML ? '<br clear="all" style="page-break-before:always">' : '') + clone.innerHTML;
+    }
+  });
+  const body=`<div class="SectionPortrait">${portraitHTML}</div>
+    <br clear="all" style="page-break-before:always;mso-break-type:section-break">
+    <div class="SectionLandscape">${landscapeHTML}</div>`;
+  const tag=$('doc-scope').value==='ALL'?'Full':mo;
+  exportWordDoc(body,`BaoCao_PhuLuc_ND30_${S.cfg.cls}_${tag}.doc`);
+}
+
+function exportFullTableToWord(){
+  const D=getFullData();
+  const c=S.cfg;
+  const label=D.fMo==='ALL'?'Từ đầu đến cuối':'Tháng '+D.fMo;
+  let body=`<div class="SectionLandscape">
+    <div class="nd30-title">BẢNG TỔNG HỢP SỔ QUỸ LỚP ${esc(c.cls)} – NĂM HỌC ${esc(c.year)}</div>
+    <p class="c"><i>Kỳ dữ liệu: ${label}</i></p><br>
+    <table class="tb">
+      <tr>
+        <th style="width:6%">STT</th>
+        <th style="width:12%">Ngày</th>
+        <th style="width:10%">Mã</th>
+        <th style="width:20%">Khoản mục</th>
+        <th>Nội dung / Họ tên</th>
+        <th style="width:13%">Thu (VNĐ)</th>
+        <th style="width:13%">Chi (VNĐ)</th>
+        <th style="width:14%">Tồn quỹ (VNĐ)</th>
+      </tr>
+      <tr><td colspan="5"><b>Số dư đầu kỳ</b></td><td></td><td></td><td class="r"><b>${fm(D.open)}</b></td></tr>`;
+  D.computed.forEach(r=>{
+    body+=`<tr>
+      <td class="c nw">${r.stt}</td>
+      <td class="c nw">${r.date}</td>
+      <td class="c nw">${esc(r.code)}</td>
+      <td>${esc(r.cat)}</td>
+      <td>${esc(r.note)}</td>
+      <td class="r">${r.thu?fm(r.thu):''}</td>
+      <td class="r">${r.chi?fm(r.chi):''}</td>
+      <td class="r"><b>${fm(r.bal)}</b></td>
+    </tr>`;
+  });
+  body+=`<tr><td colspan="5"><b>Tổng cộng phát sinh & Tồn cuối kỳ</b></td><td class="r"><b>${fm(D.totThu)}</b></td><td class="r"><b>${fm(D.totChi)}</b></td><td class="r"><b>${fm(D.close)}</b></td></tr>
+    </table></div>`;
+  exportWordDoc(body,`BangFull_SoQuy_${c.cls}_${D.fMo}.doc`);
+}
+
+function printWithDynamicPageSize(){
+  let styleTag=$('dynamic-print-style');
+  if(!styleTag){
+    styleTag=document.createElement('style');
+    styleTag.id='dynamic-print-style';
+    document.head.appendChild(styleTag);
+  }
+  styleTag.textContent=`
+    @page portraitPage { size: A4 portrait; margin: 0; }
+    @page landscapePage { size: A4 landscape; margin: 0; }
+    @media print {
+      .paper.portrait { page: portraitPage; }
+      .paper.landscape { page: landscapePage; }
+    }
+  `;
+  window.print();
+}
+
+/* ===== XỬ LÝ GIAO DIỆN ĐĂNG NHẬP (GỌI QUA window.FirebaseSync TỪ FILE firebase-sync.js) ===== */
+window.onFirebaseAuthChange=(user)=>{
+  if(user){
+    $('sync-dot').classList.add('online');
+    $('auth-label').textContent=user.email;
+    $('auth-logged-out').hidden=true;
+    $('auth-logged-in').hidden=false;
+    $('user-email-display').textContent=user.email;
+    $('auth-msg').classList.remove('show');
+  }else{
+    $('sync-dot').classList.remove('online');
+    $('auth-label').textContent='Chế độ Offline (Local)';
+    $('auth-logged-out').hidden=false;
+    $('auth-logged-in').hidden=true;
+  }
+};
+
+function showAuthError(msg){
+  const el=$('auth-msg');
+  el.textContent='⚠ '+msg;
+  el.classList.add('show');
+}
+
+$('btn-login').onclick=async()=>{
+  if(!window.FirebaseSync||!window.FirebaseSync.ready){
+    showAuthError('Firebase chưa sẵn sàng, hãy kiểm tra kết nối mạng hoặc chạy qua localhost / Live Server.');return;
+  }
+  const email=$('auth-email').value.trim(),pass=$('auth-pass').value;
+  if(!email||!pass){showAuthError('Vui lòng nhập đầy đủ Email và Mật khẩu.');return}
+  try{
+    await window.FirebaseSync.login(email,pass);
+  }catch(e){showAuthError('Đăng nhập thất bại: '+e.message)}
+};
+
+$('btn-register').onclick=async()=>{
+  if(!window.FirebaseSync||!window.FirebaseSync.ready){
+    showAuthError('Firebase chưa sẵn sàng, hãy kiểm tra kết nối mạng hoặc chạy qua localhost / Live Server.');return;
+  }
+  const email=$('auth-email').value.trim(),pass=$('auth-pass').value;
+  if(!email||pass.length<6){showAuthError('Email không được trống và mật khẩu phải từ 6 ký tự trở lên.');return}
+  try{
+    await window.FirebaseSync.register(email,pass);
+  }catch(e){showAuthError('Đăng ký thất bại: '+e.message)}
+};
+
+$('btn-logout').onclick=()=>window.FirebaseSync&&window.FirebaseSync.logout();
+$('btn-force-sync').onclick=async()=>{
+  if(window.FirebaseSync&&window.FirebaseSync.user){
+    await window.FirebaseSync.saveCloudData(S);
+    alert('Đã đồng bộ toàn bộ sổ quỹ lên Firebase thành công!');
+  }
+};
+$('auth-status-btn').onclick=()=>document.querySelector('[data-v="account-tab"]').click();
+
+/* ===== KHỞI TẠO CẤU HÌNH & SỰ KIỆN ===== */
+function cfgUI(){
+  const L={
+    school:'Tên trường (Cơ quan chủ quản)',
+    cls:'Lớp',
+    khoa:'Khoá học',
+    year:'Năm học',
+    docNo:'Số văn bản (sửa tự do)',
+    docSubject:'Trích yếu văn bản (Về việc...)',
+    reporter:'Họ tên Thủ quỹ (người lập báo cáo)',
+    bcsName:'Họ tên TM. Ban cán sự lớp (sửa tự do)',
+    place:'Địa danh ban hành',
+    rday:'Ngày ký (yyyy-mm-dd, bỏ trống = cuối tháng)'
+  };
+  const sigBox=(key,label,val)=>`
+    <div class="sig-upload-box">
+      <div style="flex:1;min-width:0">
+        <label for="sig_${key}" style="margin-bottom:4px">${label}</label>
+        <input type="file" id="sig_${key}" accept="image/png,image/jpeg,image/webp" data-sig="${key}" style="padding:4px;font-size:12.5px">
+      </div>
+      ${val?`<img src="${val}" alt="${label}"><button type="button" data-clear-sig="${key}" title="Xoá ảnh chữ ký">✕</button>`:''}
+    </div>`;
+  $('cfg').innerHTML=Object.keys(L).map(k=>
+    `<div><label for="f_${k}">${L[k]}</label><input id="f_${k}" data-k="${k}" value="${esc(S.cfg[k]||'')}"></div>`
+  ).join('')+
+  sigBox('sigReporter','Tải ảnh chữ ký Thủ quỹ (PNG/JPG)',S.cfg.sigReporter)+
+  sigBox('sigBcs','Tải ảnh chữ ký TM. Ban cán sự lớp (PNG/JPG)',S.cfg.sigBcs);
+}
+
+function readSigFile(file,cb){
+  if(!file)return;
+  if(file.size>1.5*1024*1024){alert('Ảnh chữ ký nên nhỏ hơn 1.5 MB để lưu và xuất file mượt mà.');return}
+  const reader=new FileReader();
+  reader.onload=()=>cb(String(reader.result||''));
+  reader.readAsDataURL(file);
+}
+
+$('cfg').addEventListener('change',e=>{
+  const sigKey=e.target.dataset.sig;
+  if(sigKey && e.target.files && e.target.files[0]){
+    readSigFile(e.target.files[0],(dataUrl)=>{
+      S.cfg[sigKey]=dataUrl;
+      save();
+      cfgUI();
+      renderDocs();
+    });
+  }
+});
+
+$('cfg').addEventListener('click',e=>{
+  const clearKey=e.target.dataset.clearSig;
+  if(clearKey){
+    S.cfg[clearKey]='';
+    save();
+    cfgUI();
+    renderDocs();
+  }
+});
+
+$('cfg').addEventListener('input',e=>{
+  const k=e.target.dataset.k;
+  if(k){S.cfg[k]=e.target.value;save();renderDocs()}
+});
+
+$('in-type').onchange=updateCodeDropdown;
+$('q').addEventListener('input',preview);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+$('add').onclick=add;
+$('mo').value=mo;
+$('mo').onchange=e=>{if(e.target.value){mo=e.target.value;setDefaultFormDate();render()}};
+$('filter-mo').onchange=renderFullTable;
+$('doc-scope').onchange=renderDocs;
+
+$('list').addEventListener('click',e=>{
+  const id=e.target.dataset.del;
+  if(id){S.entries=S.entries.filter(x=>String(x.id)!==id);save();render()}
+});
+
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));
+  const v=b.dataset.v;
+  $('ledger').hidden=v!=='ledger';
+  $('full').hidden=v!=='full';
+  $('cfg-tab').hidden=v!=='cfg-tab';
+  $('doc').hidden=v!=='doc';
+  $('account-tab').hidden=v!=='account-tab';
+  if(v==='doc')renderDocs();
+  if(v==='full')renderFullTable();
+});
+
+$('print').onclick=printWithDynamicPageSize;
+$('exp-word-doc').onclick=exportReportToWord;
+$('exp-excel-doc').onclick=()=>exportExcel($('doc-scope').value);
+
+$('exp-xlsx-full').onclick=()=>exportExcel($('filter-mo').value);
+$('exp-docx-full').onclick=exportFullTableToWord;
+$('exp-pdf-full').onclick=()=>{
+  $('doc-scope').value=$('filter-mo').value==='ALL'?'ALL':'MONTH';
+  if($('filter-mo').value!=='ALL'){mo=$('filter-mo').value;$('mo').value=mo}
+  document.querySelector('[data-v="doc"]').click();
+  setTimeout(printWithDynamicPageSize,150);
+};
+
+$('copy').onclick=()=>{
+  try{
+    const r=document.createRange();r.selectNodeContents($('docs'));
+    const s=getSelection();s.removeAllRanges();s.addRange(r);
+    const ok=document.execCommand('copy');s.removeAllRanges();
+    $('msg').textContent=ok?'Đã sao chép. Mở Word và dán (Ctrl+V).':'Không sao chép được, hãy bôi đen văn bản rồi Ctrl+C.';
+  }catch(e){$('msg').textContent='Không sao chép được, hãy bôi đen văn bản rồi Ctrl+C.'}
+};
+
+updateCodeDropdown();
+setDefaultFormDate();
+cfgUI();
+preview();
+render();
+</script>
+</body>
+</html>
